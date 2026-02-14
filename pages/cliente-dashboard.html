@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Cliente - Sistema de Reservas</title>
+  <link rel="stylesheet" href="../css/custom.css">
+</head>
+<body>
+  <div class="main-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="brand">🏢 Reservas</div>
+
+      <a href="javascript:void(0)" class="active" onclick="mostrarSeccion('dashboard')">
+        📊 Dashboard
+      </a>
+      <a href="javascript:void(0)" onclick="mostrarSeccion('nuevareserva')">
+        ➕ Nueva Reserva
+      </a>
+      <a href="javascript:void(0)" onclick="mostrarSeccion('misreservas')">
+        📅 Mis Reservas
+      </a>
+      <a href="javascript:void(0)" onclick="mostrarSeccion('historial')">
+        📜 Historial
+      </a>
+
+      <div class="sidebar-footer" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08);">
+        <div class="text-muted" style="font-size:0.875rem; margin-bottom:0.6rem;">Sesión</div>
+        <button id="logoutBtn" class="btn btn-sm btn-outline w-full">Cerrar Sesión</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <div>
+          <h2 id="page-title" class="header-title">Dashboard</h2>
+        </div>
+        <div class="user-info">
+          <div id="user-name" class="user-name" style="text-align:right;">
+            <div style="font-weight:600">Usuario</div>
+            <div class="text-muted" style="font-size:0.875rem;">Cliente</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="section">
+          <div class="grid grid-2 mb-4">
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Mis Reservas</div>
+              <div class="stat-number stat-number--primary" id="total-mis-reservas">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Pendientes</div>
+              <div class="stat-number stat-number--warning" id="pendientes-cliente">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Confirmadas</div>
+              <div class="stat-number stat-number--success" id="confirmadas-cliente">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Completadas</div>
+              <div class="stat-number stat-number--info" id="completadas-cliente">0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Próximas Reservas</h3>
+            <div id="proximas-cliente-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 2rem;">
+            <h3>Disponibilidad Próxima Semana</h3>
+            <div id="disponibilidad-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nueva Reserva Section -->
+        <div id="nuevareserva" class="section hidden">
+          <div class="card">
+            <h3>Crear Nueva Reserva</h3>
+            <form id="formNuevaReserva">
+              <div class="form-group">
+                <label for="nr-servicio">Servicio *</label>
+                <select id="nr-servicio" required onchange="actualizarHorasDisponibles()">
+                  <option value="">-- Seleccionar --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="nr-fecha">Fecha *</label>
+                <input type="date" id="nr-fecha" required onchange="actualizarHorasDisponibles()">
+              </div>
+
+              <div class="form-group">
+                <label for="nr-hora">Hora *</label>
+                <select id="nr-hora" required>
+                  <option value="">-- Seleccionar --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="nr-notas">Notas Especiales</label>
+                <textarea id="nr-notas" rows="4" placeholder="Información adicional sobre tu reserva..."></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Crear Reserva</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Mis Reservas Section -->
+        <div id="misreservas" class="section hidden">
+          <div class="card">
+            <h3>Mis Reservas</h3>
+            <div id="mis-reservas-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial Section -->
+        <div id="historial" class="section hidden">
+          <div class="card">
+            <h3>Historial de Reservas</h3>
+            <div id="historial-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cancelar -->
+  <div id="modalCancelar" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Cancelar Reserva</h2>
+        <button class="modal-close" onclick="cerrarModal('modalCancelar')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning">¿Estás seguro de que deseas cancelar esta reserva?</div>
+        <p id="cancelar-mensaje"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalCancelar')">No, mantener</button>
+        <button class="btn btn-danger" onclick="confirmarCancelacion()">Sí, cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../js/config.js"></script>
+  <script src="../js/utils/storage.js"></script>
+  <script src="../js/utils/validators.js"></script>
+  <script src="../js/utils/helpers.js"></script>
+  <script src="../js/auth/auth.js"></script>
+  <script src="../js/auth/rbac.js"></script>
+  <script src="../js/modules/usuarios.js"></script>
+  <script src="../js/modules/reservas.js"></script>
+  <script src="../js/modules/agenda.js"></script>
+  <script src="../js/modules/estadisticas.js"></script>
+  <script src="../js/ui/components.js"></script>
+
+  <script>
+    // Verificar acceso
+    verificarAcceso();
+
+    let reservaEnCancelacion = null;
+
+    // Inicializar
+    window.addEventListener('DOMContentLoaded', function() {
+      const usuario = auth.getUsuarioActual();
+      document.getElementById('user-name').innerHTML = `
+        <div style="font-weight: 600;">${usuario.nombre}</div>
+        <div class="text-muted" style="font-size: 0.875rem;">Cliente</div>
+      `;
+
+      cargarDashboard();
+      inicializarFormularios();
+    });
+
+    // Cerrar sesión
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+      if (confirm('¿Deseas cerrar sesión?')) {
+        auth.logout();
+      }
+    });
+
+    // Mostrar sección
+    function mostrarSeccion(seccion) {
+      document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(seccion).classList.remove('hidden');
+
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const titulos = {
+        dashboard: 'Mi Dashboard',
+        nuevareserva: 'Nueva Reserva',
+        misreservas: 'Mis Reservas',
+        historial: 'Historial'
+      };
+      document.getElementById('page-title').textContent = titulos[seccion];
+
+      if (seccion === 'misreservas') cargarMisReservas();
+      if (seccion === 'historial') cargarHistorial();
+    }
+
+    // Cargar Dashboard
+    function cargarDashboard() {
+      const usuarioId = auth.getIdActual();
+      const misReservas = reservas.obtenerPorUsuario(usuarioId);
+
+      const pendientes = misReservas.filter(r => r.estado === CONFIG.ESTADOS.PENDIENTE).length;
+      const confirmadas = misReservas.filter(r => r.estado === CONFIG.ESTADOS.CONFIRMADA).length;
+      const completadas = misReservas.filter(r => r.estado === CONFIG.ESTADOS.COMPLETADA).length;
+
+      document.getElementById('total-mis-reservas').textContent = misReservas.length;
+      document.getElementById('pendientes-cliente').textContent = pendientes;
+      document.getElementById('confirmadas-cliente').textContent = confirmadas;
+      document.getElementById('completadas-cliente').textContent = completadas;
+
+      // Próximas reservas
+      const hoy = new Date().toISOString().split('T')[0];
+      const proximas = misReservas.filter(r => 
+        r.fecha >= hoy && r.estado !== CONFIG.ESTADOS.CANCELADA
+      ).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+      let html = '';
+      if (proximas.length === 0) {
+        html = '<p class="text-muted">No tienes reservas próximas</p>';
+      } else {
+        html = '<table><thead><tr><th>Servicio</th><th>Fecha</th><th>Hora</th><th>Estado</th></tr></thead><tbody>';
+        proximas.slice(0, 5).forEach(r => {
+          const servicio = CONFIG.SERVICIOS.find(s => s.id === r.servicioId);
+          html += `<tr>
+            <td>${servicio?.nombre || 'N/A'}</td>
+            <td>${Helpers.formatDate(r.fecha)}</td>
+            <td>${r.hora}</td>
+            <td>${UIComponents.badgeEstado(r.estado)}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+      }
+      document.getElementById('proximas-cliente-container').innerHTML = html;
+
+      // Disponibilidad
+      const horarios = agenda.obtenerProximosHorarios(7);
+      const disponibilidadPorFecha = {};
+      
+      horarios.forEach(h => {
+        if (!disponibilidadPorFecha[h.fecha]) {
+          disponibilidadPorFecha[h.fecha] = [];
+        }
+        disponibilidadPorFecha[h.fecha].push(h);
+      });
+
+      let disponHtml = '';
+      Object.entries(disponibilidadPorFecha).slice(0, 3).forEach(([fecha, horarios]) => {
+        disponHtml += `<div style="margin-bottom: 1rem;">
+          <strong>${Helpers.formatDate(fecha)}</strong><br>
+          ${horarios.map(h => h.hora).join(', ')}
+        </div>`;
+      });
+
+      document.getElementById('disponibilidad-container').innerHTML = disponHtml;
+    }
+
+    // Cargar Mis Reservas
+    function cargarMisReservas() {
+      const usuarioId = auth.getIdActual();
+      const misReservas = reservas.obtenerPorUsuario(usuarioId)
+        .filter(r => r.estado !== CONFIG.ESTADOS.CANCELADA);
+
+      let html = '';
+      if (misReservas.length === 0) {
+        html = '<p class="text-muted">No tienes reservas</p>';
+      } else {
+        html = '<table><thead><tr><th>Servicio</th><th>Fecha</th><th>Hora</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>';
+        misReservas.forEach(r => {
+          const servicio = CONFIG.SERVICIOS.find(s => s.id === r.servicioId);
+          const puedeEliminar = [CONFIG.ESTADOS.PENDIENTE, CONFIG.ESTADOS.CONFIRMADA].includes(r.estado);
+          html += `<tr>
+            <td>${servicio?.nombre || 'N/A'}</td>
+            <td>${Helpers.formatDate(r.fecha)}</td>
+            <td>${r.hora}</td>
+            <td>${UIComponents.badgeEstado(r.estado)}</td>
+            <td>
+              ${puedeEliminar ? `<button class="btn btn-sm btn-danger" onclick="abrirModalCancelar('${r.id}', '${servicio?.nombre || 'N/A'}')">Cancelar</button>` : '-'}
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+      }
+      document.getElementById('mis-reservas-container').innerHTML = html;
+    }
+
+    // Cargar Historial
+    function cargarHistorial() {
+      const usuarioId = auth.getIdActual();
+      const misReservas = reservas.obtenerPorUsuario(usuarioId);
+
+      let html = '';
+      if (misReservas.length === 0) {
+        html = '<p class="text-muted">Sin historial</p>';
+      } else {
+        html = '<table><thead><tr><th>Servicio</th><th>Fecha</th><th>Hora</th><th>Estado</th></tr></thead><tbody>';
+        misReservas.slice().reverse().forEach(r => {
+          const servicio = CONFIG.SERVICIOS.find(s => s.id === r.servicioId);
+          html += `<tr>
+            <td>${servicio?.nombre || 'N/A'}</td>
+            <td>${Helpers.formatDate(r.fecha)}</td>
+            <td>${r.hora}</td>
+            <td>${UIComponents.badgeEstado(r.estado)}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+      }
+      document.getElementById('historial-container').innerHTML = html;
+    }
+
+    // Actualizar horas disponibles
+    function actualizarHorasDisponibles() {
+      const fecha = document.getElementById('nr-fecha').value;
+      const horasDisponibles = fecha ? reservas.obtenerHorasDisponibles(fecha) : [];
+
+      let html = '<option value="">-- Seleccionar --</option>';
+      horasDisponibles.forEach(h => {
+        html += `<option value="${h}">${h}</option>`;
+      });
+
+      document.getElementById('nr-hora').innerHTML = html;
+
+      if (horasDisponibles.length === 0) {
+        Helpers.showNotification('No hay horarios disponibles para esta fecha', 'warning');
+      }
+    }
+
+    // Inicializar formularios
+    function inicializarFormularios() {
+      // Servicios
+      let serviciosHtml = '<option value="">-- Seleccionar Servicio --</option>';
+      CONFIG.SERVICIOS.forEach(s => {
+        serviciosHtml += `<option value="${s.id}">${s.nombre} (${s.duracion} min) - $${s.precio}</option>`;
+      });
+      document.getElementById('nr-servicio').innerHTML = serviciosHtml;
+
+      // Fecha mínima es mañana
+      const minDate = new Date();
+      minDate.setDate(minDate.getDate() + 1);
+      document.getElementById('nr-fecha').min = minDate.toISOString().split('T')[0];
+
+      // Manejar submit
+      document.getElementById('formNuevaReserva').addEventListener('submit', function(e) {
+        e.preventDefault();
+        guardarNuevaReserva();
+      });
+    }
+
+    // Guardar nueva reserva
+    function guardarNuevaReserva() {
+      const usuario = auth.getUsuarioActual();
+      const datos = {
+        clienteId: usuario.id,
+        clienteNombre: usuario.nombre,
+        email: usuario.email,
+        telefono: usuario.telefono,
+        servicioId: parseInt(document.getElementById('nr-servicio').value),
+        fecha: document.getElementById('nr-fecha').value,
+        hora: document.getElementById('nr-hora').value,
+        notas: document.getElementById('nr-notas').value
+      };
+
+      const resultado = reservas.crear(datos);
+      if (resultado.success) {
+        Helpers.showNotification('¡Reserva creada exitosamente!', 'success');
+        document.getElementById('formNuevaReserva').reset();
+        setTimeout(() => mostrarSeccion('misreservas'), 1000);
+        cargarDashboard();
+      } else {
+        Helpers.showNotification(resultado.errors[0], 'error');
+      }
+    }
+
+    // Modal cancelar
+    function abrirModalCancelar(id, servicio) {
+      reservaEnCancelacion = id;
+      document.getElementById('cancelar-mensaje').textContent = `Estás por cancelar la reserva de: ${servicio}`;
+      document.getElementById('modalCancelar').classList.add('show');
+    }
+
+    function confirmarCancelacion() {
+      const resultado = reservas.cancelar(reservaEnCancelacion);
+      if (resultado.success) {
+        Helpers.showNotification(resultado.message, 'success');
+        cerrarModal('modalCancelar');
+        cargarMisReservas();
+        cargarDashboard();
+      }
+    }
+
+    function cerrarModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+  </script>
+</body>
+</html>

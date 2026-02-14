@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Operador - Sistema de Reservas</title>
+  <link rel="stylesheet" href="../css/custom.css">
+</head>
+<body>
+  <div class="main-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div style="margin-bottom: 2rem; font-size: 1.25rem; font-weight: bold;">
+        🏢 Reservas
+      </div>
+
+      <a href="javascript:void(0)" class="active" onclick="mostrarSeccion('dashboard')">
+        📊 Dashboard
+      </a>
+      <a href="javascript:void(0)" onclick="mostrarSeccion('reservas')">
+        📅 Reservas
+      </a>
+      <a href="javascript:void(0)" onclick="mostrarSeccion('agenda')">
+        🗓️ Agenda
+      </a>
+
+      <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.2);">
+        <div style="font-size: 0.875rem; opacity: 0.8; margin-bottom: 1rem;">
+          Sesión
+        </div>
+        <button id="logoutBtn" class="btn btn-small btn-outlined w-full">
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <div>
+          <h2 id="page-title" class="header-title">Dashboard</h2>
+        </div>
+        <div class="user-info">
+          <div id="user-name" style="text-align: right;">
+            <div style="font-weight: 600;">Usuario</div>
+            <div style="font-size: 0.875rem; color: #64748b;">Operador</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="section">
+          <div class="grid grid-2 mb-4">
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Mis Reservas Asignadas</div>
+              <div style="font-size: 2rem; font-weight: bold; color: #2563eb;" id="mis-reservas">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Pendientes de Confirmar</div>
+              <div style="font-size: 2rem; font-weight: bold; color: #ea580c;" id="pendientes-confirmar">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Confirmadas</div>
+              <div style="font-size: 2rem; font-weight: bold; color: #16a34a;" id="mis-confirmadas">0</div>
+            </div>
+            <div class="card">
+              <div class="text-muted" style="font-size: 0.875rem;">Tasa de Completitud</div>
+              <div style="font-size: 2rem; font-weight: bold; color: #0284c7;" id="tasa-completitud">0%</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Próximas Reservas por Confirmar</h3>
+            <div id="proximas-confirmar-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reservas Section -->
+        <div id="reservas" class="section hidden">
+          <div class="card">
+            <div class="flex-between mb-3">
+              <h3>Mis Reservas</h3>
+            </div>
+            <div id="reservas-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agenda Section -->
+        <div id="agenda" class="section hidden">
+          <div class="card">
+            <h3>Agenda Diaria</h3>
+            <div class="form-group">
+              <label for="agenda-date">Seleccionar Fecha:</label>
+              <input type="date" id="agenda-date" onchange="actualizarAgenda()">
+            </div>
+            <div id="agenda-container">
+              <p class="text-muted">Cargando...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Reserva -->
+  <div id="modalConfirmarReserva" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Confirmar Reserva</h2>
+        <button class="modal-close" onclick="cerrarModal('modalConfirmarReserva')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmacion-contenido"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalConfirmarReserva')">Cancelar</button>
+        <button class="btn btn-success" onclick="confirmarReserva()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Reprogramar -->
+  <div id="modalReprogramar" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Reprogramar Reserva</h2>
+        <button class="modal-close" onclick="cerrarModal('modalReprogramar')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formReprogramar">
+          <div class="form-group">
+            <label for="rep-fecha">Nueva Fecha *</label>
+            <input type="date" id="rep-fecha" required>
+          </div>
+          <div class="form-group">
+            <label for="rep-hora">Nueva Hora *</label>
+            <select id="rep-hora" required>
+              <option value="">-- Seleccionar --</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalReprogramar')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarReprogramacion()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../js/config.js"></script>
+  <script src="../js/utils/storage.js"></script>
+  <script src="../js/utils/validators.js"></script>
+  <script src="../js/utils/helpers.js"></script>
+  <script src="../js/auth/auth.js"></script>
+  <script src="../js/auth/rbac.js"></script>
+  <script src="../js/modules/usuarios.js"></script>
+  <script src="../js/modules/reservas.js"></script>
+  <script src="../js/modules/agenda.js"></script>
+  <script src="../js/modules/estadisticas.js"></script>
+  <script src="../js/ui/components.js"></script>
+
+  <script>
+    // Verificar acceso
+    verificarAcceso();
+
+    let reservaActualId = null;
+
+    // Inicializar
+    window.addEventListener('DOMContentLoaded', function() {
+      const usuario = auth.getUsuarioActual();
+      document.getElementById('user-name').innerHTML = `
+        <div style="font-weight: 600;">${usuario.nombre}</div>
+        <div style="font-size: 0.875rem; color: #64748b;">Operador</div>
+      `;
+
+      cargarDashboard();
+      inicializarFormularios();
+    });
+
+    // Cerrar sesión
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+      if (confirm('¿Deseas cerrar sesión?')) {
+        auth.logout();
+      }
+    });
+
+    // Mostrar sección
+    function mostrarSeccion(seccion) {
+      document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(seccion).classList.remove('hidden');
+
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const titulos = {
+        dashboard: 'Dashboard',
+        reservas: 'Mis Reservas',
+        agenda: 'Agenda Diaria'
+      };
+      document.getElementById('page-title').textContent = titulos[seccion];
+
+      if (seccion === 'reservas') cargarReservas();
+      if (seccion === 'agenda') actualizarAgenda();
+    }
+
+    // Cargar Dashboard
+    function cargarDashboard() {
+      const usuarioId = auth.getIdActual();
+      const misReservas = reservas.obtenerPorUsuario(usuarioId);
+      
+      const confirmadas = misReservas.filter(r => r.estado === CONFIG.ESTADOS.CONFIRMADA).length;
+      const pendientes = misReservas.filter(r => r.estado === CONFIG.ESTADOS.PENDIENTE).length;
+      const completadas = misReservas.filter(r => r.estado === CONFIG.ESTADOS.COMPLETADA).length;
+      
+      const tasaCompletitud = misReservas.length > 0 
+        ? Math.round((completadas / misReservas.length) * 100)
+        : 0;
+
+      document.getElementById('mis-reservas').textContent = misReservas.length;
+      document.getElementById('pendientes-confirmar').textContent = pendientes;
+      document.getElementById('mis-confirmadas').textContent = confirmadas;
+      document.getElementById('tasa-completitud').textContent = tasaCompletitud + '%';
+
+      // Próximas por confirmar
+      const proximas = misReservas.filter(r => r.estado === CONFIG.ESTADOS.PENDIENTE).slice(0, 5);
+      let html = '';
+      if (proximas.length === 0) {
+        html = '<p class="text-muted">No hay reservas pendientes</p>';
+      } else {
+        html = '<table><thead><tr><th>Cliente</th><th>Fecha</th><th>Hora</th><th>Email</th><th>Acciones</th></tr></thead><tbody>';
+        proximas.forEach(r => {
+          html += `<tr>
+            <td>${r.clienteNombre}</td>
+            <td>${Helpers.formatDate(r.fecha)}</td>
+            <td>${r.hora}</td>
+            <td>${r.email}</td>
+            <td><button class="btn btn-small btn-success" onclick="abrirModalConfirmar('${r.id}')">Confirmar</button></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+      }
+      document.getElementById('proximas-confirmar-container').innerHTML = html;
+    }
+
+    // Cargar Reservas
+    function cargarReservas() {
+      const usuarioId = auth.getIdActual();
+      const misReservas = reservas.obtenerPorUsuario(usuarioId);
+      
+      let html = '';
+      if (misReservas.length === 0) {
+        html = '<p class="text-muted">No tienes reservas asignadas</p>';
+      } else {
+        html = `<table><thead><tr><th>Cliente</th><th>Fecha</th><th>Hora</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>`;
+        misReservas.forEach(r => {
+          html += `<tr>
+            <td>${r.clienteNombre}</td>
+            <td>${Helpers.formatDate(r.fecha)}</td>
+            <td>${r.hora}</td>
+            <td>${UIComponents.badgeEstado(r.estado)}</td>
+            <td>
+              ${r.estado === CONFIG.ESTADOS.PENDIENTE ? `
+                <button class="btn btn-small btn-success" onclick="abrirModalConfirmar('${r.id}')">Confirmar</button>
+              ` : ''}
+              ${[CONFIG.ESTADOS.CONFIRMA, CONFIG.ESTADOS.COMPLETADA].includes(r.estado) ? `
+                <button class="btn btn-small btn-warning" onclick="abrirModalReprogramar('${r.id}')">Reprogramar</button>
+              ` : ''}
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+      }
+      document.getElementById('reservas-container').innerHTML = html;
+    }
+
+    // Actualizar Agenda
+    function actualizarAgenda() {
+      const fecha = document.getElementById('agenda-date').value || new Date().toISOString().split('T')[0];
+      const agendaDia = agenda.obtenerAgendaDia(fecha);
+      
+      let html = `<h4>${Helpers.formatDate(fecha)}</h4><table style="margin-bottom: 2rem;"><thead><tr><th>Hora</th><th>Disponibles</th><th>Reservadas</th><th>Detalle</th></tr></thead><tbody>`;
+      Object.entries(agendaDia).forEach(([hora, slot]) => {
+        let detalle = '';
+        if (slot.reservas.length > 0) {
+          detalle = slot.reservas.map(r => r.clienteNombre).join(', ');
+        }
+        html += `<tr>
+          <td>${slot.hora}</td>
+          <td>${slot.disponible}</td>
+          <td>${slot.reservadas}</td>
+          <td>${detalle || '-'}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      document.getElementById('agenda-container').innerHTML = html;
+    }
+
+    // Modal Confirmar
+    function abrirModalConfirmar(id) {
+      reservaActualId = id;
+      const reserva = reservas.obtenerPorId(id);
+      const servicio = CONFIG.SERVICIOS.find(s => s.id === reserva.servicioId);
+      
+      const html = `
+        <p><strong>Cliente:</strong> ${reserva.clienteNombre}</p>
+        <p><strong>Email:</strong> ${reserva.email}</p>
+        <p><strong>Teléfono:</strong> ${reserva.telefono}</p>
+        <p><strong>Servicio:</strong> ${servicio?.nombre || 'N/A'}</p>
+        <p><strong>Fecha:</strong> ${Helpers.formatDate(reserva.fecha)}</p>
+        <p><strong>Hora:</strong> ${reserva.hora}</p>
+        <p><strong>Notas:</strong> ${reserva.notas || '-'}</p>
+        <div class="alert alert-info" style="margin-top: 1rem;">
+          ¿Confirmas esta reserva?
+        </div>
+      `;
+      
+      document.getElementById('confirmacion-contenido').innerHTML = html;
+      document.getElementById('modalConfirmarReserva').classList.add('show');
+    }
+
+    // Confirmar Reserva
+    function confirmarReserva() {
+      const resultado = reservas.cambiarEstado(reservaActualId, CONFIG.ESTADOS.CONFIRMADA);
+      if (resultado.success) {
+        Helpers.showNotification(resultado.message, 'success');
+        cerrarModal('modalConfirmarReserva');
+        cargarDashboard();
+        cargarReservas();
+      } else {
+        Helpers.showNotification(resultado.message, 'error');
+      }
+    }
+
+    // Modal Reprogramar
+    function abrirModalReprogramar(id) {
+      reservaActualId = id;
+      document.getElementById('modalReprogramar').classList.add('show');
+      inicializarSelectHoras('rep-hora');
+    }
+
+    // Guardar Reprogramación
+    function guardarReprogramacion() {
+      const nuevaFecha = document.getElementById('rep-fecha').value;
+      const nuevaHora = document.getElementById('rep-hora').value;
+
+      if (!nuevaFecha || !nuevaHora) {
+        Helpers.showNotification('Por favor completa los campos', 'warning');
+        return;
+      }
+
+      const resultado = reservas.reprogramar(reservaActualId, nuevaFecha, nuevaHora);
+      if (resultado.success) {
+        Helpers.showNotification(resultado.message, 'success');
+        cerrarModal('modalReprogramar');
+        cargarDashboard();
+        cargarReservas();
+      } else {
+        Helpers.showNotification(resultado.message, 'error');
+      }
+    }
+
+    // Auxiliares
+    function inicializarFormularios() {
+      document.getElementById('agenda-date').valueAsDate = new Date();
+      inicializarSelectHoras('rep-hora');
+    }
+
+    function inicializarSelectHoras(id) {
+      let html = '<option value="">-- Seleccionar --</option>';
+      CONFIG.HORAS_DISPONIBLES.forEach(h => {
+        html += `<option value="${h}">${h}</option>`;
+      });
+      document.getElementById(id).innerHTML = html;
+    }
+
+    function cerrarModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+  </script>
+</body>
+</html>
